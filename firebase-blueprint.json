@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "Registration": {
+      "title": "Registration",
+      "description": "Attendee registration for the event",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "description": "Full name of the attendee" },
+        "email": { "type": "string", "format": "email", "description": "Email address" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "ticketCount": { "type": "number", "description": "Number of free tickets" },
+        "notes": { "type": "string", "description": "Optional notes" },
+        "idProofUrl": { "type": "string", "description": "URL to the uploaded ID proof" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of registration" }
+      },
+      "required": ["fullName", "email", "phone", "ticketCount", "idProofUrl", "createdAt"]
+    },
+    "Organizer": {
+      "title": "Organizer",
+      "description": "System organizer with access to dashboard",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/registrations/{registrationId}": {
+      "schema": "Registration",
+      "description": "Collection of all registrations"
+    },
+    "/organizers/{userId}": {
+      "schema": "Organizer",
+      "description": "Collection of authorized organizers"
+    }
+  }
+}

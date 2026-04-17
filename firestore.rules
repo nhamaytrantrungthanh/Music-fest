@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: registrations
+    // Fields:
+    //   - fullName: string (required, 2-100 chars)
+    //   - email: string (required, email format)
+    //   - phone: string (required)
+    //   - ticketCount: number (required, 1-10)
+    //   - notes: string (optional)
+    //   - idProofUrl: string (required, URL format)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: organizers
+    // Fields:
+    //   - email: string (required)
+    //   - role: string (required, 'admin')
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/organizers/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "trantrungthanh.digital2021@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidRegistration(data) {
+      return data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+             data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+             data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 &&
+             data.ticketCount is number && data.ticketCount >= 1 && data.ticketCount <= 10 &&
+             data.idProofUrl is string && (data.idProofUrl.matches("^https://.*") || data.idProofUrl.matches("^http://.*") || data.idProofUrl.matches("^blob:.*") || data.idProofUrl.matches("^/uploads/.*")) &&
+             data.createdAt is timestamp;
+    }
+
+    match /registrations/{registrationId} {
+      // Public can create
+      allow create: if isValidRegistration(request.resource.data);
+      // Only admins can read all
+      allow read: if isAdmin();
+      // No updates or deletes for now
+      allow update, delete: if isAdmin();
+    }
+
+    match /organizers/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow write: if isAdmin();
+    }
+  }
+}
